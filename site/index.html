@@ -9,6 +9,11 @@
 <meta property="og:title" content="CCTV - Conteúdo completo. Na sua tela.">
 <meta property="og:description" content="Canais ao vivo, filmes, séries, esportes e Kids num só app. Planos a partir de R$ 35.">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://cavallheiro-jpg.github.io/cctv-site/">
+<meta property="og:image" content="https://cavallheiro-jpg.github.io/cctv-site/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23d4a73c'/%3E%3Cpath d='M12 9l11 7-11 7z' fill='%23120d02'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -41,7 +46,9 @@ nav .w{display:flex;align-items:center;gap:20px;height:64px}
 nav ul{display:flex;gap:22px;list-style:none;margin:0 0 0 auto;padding:0;font-size:15px;color:var(--mut)}
 nav ul a:hover{color:var(--ink)}
 nav .btn{min-height:40px;padding:0 18px;font-size:14px}
-@media(max-width:860px){nav ul{display:none}nav .btn{margin-left:auto}}
+@media(max-width:860px){nav ul{display:none}nav .btn{margin-left:auto}nav .ind+.btn{margin-left:0}}
+nav .w{gap:12px 20px}
+@media(max-width:380px){nav .btn{padding:0 14px}}
 /* hero */
 .hero{padding:64px 0 80px;background:radial-gradient(900px 500px at 80% 20%,rgba(212,167,60,.18),transparent 60%),radial-gradient(600px 400px at 0% 100%,rgba(212,167,60,.08),transparent 60%)}
 .hero .w{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:48px;align-items:center}
@@ -209,6 +216,7 @@ footer .w{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
 <nav><div class="w">
   <a class="logo" href="#topo"><i>▶</i><b>CCTV</b></a>
   <ul><li><a href="#diferenciais">Diferenciais</a></li><li><a href="#vitrine">Vitrine</a></li><li><a href="#planos">Planos</a></li><li><a href="#instalar">Instalar</a></li><li><a href="#contato">Contato</a></li></ul>
+  <a class="btn b2 ind" href="#" data-ind>Indicar</a>
   <a class="btn b1" href="#planos">Assinar</a>
 </div></nav>
 
@@ -288,7 +296,7 @@ footer .w{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
 <section class="ct" id="contato"><div class="w">
   <h2>Ficou com dúvida?</h2>
   <p class="lead">Fale com a gente no WhatsApp para assinar, renovar ou pedir ajuda na instalação.</p>
-  <div class="cta"><a class="btn b1" id="wa" href="#">Chamar no WhatsApp</a></div>
+  <div class="cta"><a class="btn b1" id="wa" href="#">Chamar no WhatsApp</a><a class="btn b2" href="#" data-ind>Indicar para um amigo</a></div>
   <p class="num">WhatsApp: (51) 99886-3649</p>
 </div></section>
 
@@ -333,6 +341,9 @@ const $=id=>document.getElementById(id);
 for(const id of ['dl1','dl2']){$(id).href=DL;$(id).target='_blank';$(id).rel='noopener'}
 $('wa').href=wa('Olá! Quero saber mais sobre o CCTV.');$('wa').target='_blank';
 $('wa2').href=wa('Olá! Preciso de ajuda para instalar o CCTV.');$('wa2').target='_blank';
+// Indicar: abre o WhatsApp com a mensagem de indicação pronta e o link da página
+const IND=()=>'Ei! 👋 Achei um app muito bom e lembrei de você.\n\n📺 *CCTV*: canais ao vivo, filmes, séries, esportes e área Kids num só app, sempre em HD, FHD ou 4K.\n✅ Funciona na Smart TV, no TV box e no celular.\n\nDá uma olhada nos planos e no catálogo:\n'+location.origin+location.pathname;
+document.querySelectorAll('[data-ind]').forEach(a=>{a.href='https://wa.me/?text='+encodeURIComponent(IND());a.target='_blank';a.rel='noopener'});
 
 const ic={
  bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
@@ -362,7 +373,7 @@ const lm=$('lm');let lmV=null;
 const lmFecha=()=>{lm.classList.remove('on');document.body.style.overflow='';$('lmC').innerHTML='';if(lmV)lmV.focus();lmV=null};
 const lmAbre=(t,s,abas,ini)=>{
  lmV=document.activeElement;$('lmT').textContent=t;$('lmS').textContent=s||'';
- const mostra=i=>{$('lmTb').innerHTML=abas.length>1?abas.map((a,j)=>`<button role="tab" aria-selected="${i==j}" data-i="${j}">${esc(a[0])} <small>${a[1]}</small></button>`).join(''):'';$('lmC').innerHTML=abas[i][2]();$('lmC').scrollTop=0};
+ const mostra=i=>{$('lmTb').innerHTML=abas.length>1?abas.map((a,j)=>`<button role="tab" aria-selected="${i==j}" data-i="${j}">${esc(a[0])}</button>`).join(''):'';$('lmC').innerHTML=abas[i][2]();$('lmC').scrollTop=0};
  $('lmTb').onclick=e=>{const b=e.target.closest('button');if(b)mostra(+b.dataset.i)};
  mostra(ini||0);lm.classList.add('on');document.body.style.overflow='hidden';setTimeout(()=>$('lmX').focus(),30);
 };
