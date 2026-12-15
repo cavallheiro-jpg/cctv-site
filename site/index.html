@@ -71,8 +71,8 @@ nav .btn{min-height:40px;padding:0 18px;font-size:14px}
 .ab span:last-child{background:rgba(255,255,255,.14)}
 .ap{padding:.8em 2em 1.4em}
 .ap b{display:block;margin-bottom:.6em}
-.ap div{display:flex;gap:.7em}
-.ap i{flex:1;aspect-ratio:16/9;border-radius:.4em;background:#1b1b21;border:1px solid #2d2d35;display:grid;place-items:center;font-style:normal;font-weight:700;color:#ddd}
+.ap div{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:.6em}
+.ap i{aspect-ratio:1;border-radius:22%;background:#1b1b21;overflow:hidden;display:grid;place-items:center;font-style:normal;font-weight:700;color:#fff;box-shadow:0 .3em .8em rgba(0,0,0,.5)}
 .plat{padding:64px 0 72px;text-align:center}
 .plat .lead{margin-inline:auto}
 /* diferenciais */
@@ -121,11 +121,19 @@ nav .btn{min-height:40px;padding:0 18px;font-size:14px}
 .cg li span{flex:1}
 .cg li u{text-decoration:none;font-size:11px;font-weight:700;color:var(--gold2);border:1px solid rgba(212,167,60,.4);border-radius:4px;padding:1px 5px}
 .vs+.vs{margin-top:64px}
+.mrw .arr{justify-content:flex-end}
+.mrw .row{padding:16px 0 10px}
+.pos.fim{background:linear-gradient(160deg,#2a210c,#0d0b06 75%);border:1px solid var(--gold);justify-content:center;align-items:flex-start;gap:10px;padding:18px}
+.pos.fim::after{content:none}
+.pos.fim b{color:var(--gold2);font-size:19px}
+.pos.fim p{font-size:14px;color:#ddd;line-height:1.4}
+.pos.fim .btn{min-height:42px;padding:0 18px;font-size:14px;margin-top:4px}
 .pos>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
 .pos.sk{background:linear-gradient(100deg,#16161c 30%,#202028 50%,#16161c 70%) 0 0/300% 100%;animation:sk 1.4s linear infinite}
 @keyframes sk{to{background-position:-150% 0}}
 @media(prefers-reduced-motion:reduce){.pos.sk{animation:none}}
-.ap i img{width:100%;height:100%;object-fit:contain;border-radius:.4em}
+.ap i img{width:72%;height:72%;object-fit:contain}
+.ap i.full img{width:100%;height:100%;object-fit:cover}
 .grp li i{width:54px;height:38px;background:#0d0d11;border:1px solid var(--line);overflow:hidden}
 .grp li i img{width:100%;height:100%;object-fit:contain;padding:2px}
 .ch{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:18px;margin-top:40px}
@@ -207,7 +215,7 @@ footer .w{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
 <header class="hero" id="topo"><div class="w">
   <div>
     <h1>Conteúdo completo.<br><span>Na sua tela.</span></h1>
-    <p class="lead">Canais ao vivo, filmes, séries, esportes e Kids num só app. Abre rápido, troca de canal na hora e roda na TV, no TV box e no celular.</p>
+    <p class="lead">Canais ao vivo, filmes, séries, esportes e área Kids num só app. Disponível para TV, no TV box e no celular.</p>
     <div class="cta">
       <a class="btn b1" href="#planos">Ver planos</a>
       <a class="btn b2" id="dl1" href="#">Baixar o app</a>
@@ -244,14 +252,14 @@ footer .w{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
 <section id="vitrine"><div class="w">
   <div class="vs" id="vsF">
     <div class="vh">
-      <div><h2>Filmes</h2><p class="lead">Lançamentos do cinema e os filmes mais vistos da semana, com capa, sinopse e opção dublado ou legendado.</p></div>
+      <div><h2>Filmes</h2><p class="lead">Todos filmes de todas plataformas e todos lançamentos mais recente do cinema.</p></div>
       <div class="arr"><button data-d="-1" aria-label="Filmes anteriores">‹</button><button data-d="1" aria-label="Próximos filmes">›</button></div>
     </div>
     <div class="row" id="rowF" aria-label="Capas de filmes"></div>
   </div>
   <div class="vs" id="vsS">
     <div class="vh">
-      <div><h2>Séries</h2><p class="lead">As séries do momento, com todas as temporadas e episódios organizados.</p></div>
+      <div><h2>Séries</h2><p class="lead">Todas as séries do momento de todas plataformas, com todas as temporadas e episódios.</p></div>
       <div class="arr"><button data-d="-1" aria-label="Séries anteriores">‹</button><button data-d="1" aria-label="Próximas séries">›</button></div>
     </div>
     <div class="row" id="rowS" aria-label="Capas de séries"></div>
@@ -358,7 +366,10 @@ const lmAbre=(t,s,abas,ini)=>{
  $('lmTb').onclick=e=>{const b=e.target.closest('button');if(b)mostra(+b.dataset.i)};
  mostra(ini||0);lm.classList.add('on');document.body.style.overflow='hidden';setTimeout(()=>$('lmX').focus(),30);
 };
-$('lmX').onclick=lmFecha;lm.addEventListener('click',e=>{if(e.target==lm)lmFecha()});
+$('lmX').onclick=lmFecha;
+$('lmC').addEventListener('click',e=>{const b=e.target.closest('.arr button');if(b){const r=b.closest('.mrw').querySelector('.row');r.scrollBy({left:+b.dataset.d*r.clientWidth*.8,behavior:'smooth'});return}
+ if(e.target.closest('.fim a')){e.preventDefault();lmV=null;lmFecha();$('planos').scrollIntoView({behavior:'smooth'})}});
+$('lmC').addEventListener('keydown',e=>{const r=e.target.closest('.row');if(!r)return;if(e.key=='ArrowRight')r.scrollBy({left:r.clientWidth*.8,behavior:'smooth'});if(e.key=='ArrowLeft')r.scrollBy({left:-r.clientWidth*.8,behavior:'smooth'})});lm.addEventListener('click',e=>{if(e.target==lm)lmFecha()});
 document.addEventListener('keydown',e=>{if(e.key=='Escape'&&lm.classList.contains('on'))lmFecha()});
 
 // capas
@@ -374,18 +385,18 @@ for(const [sec,id] of [['vsF','rowF'],['vsS','rowS']]){
 const PLAT0=[['AMAZON PRIME','#00A8E1','P'],['APPLE TV','#1d1d1f','tv'],['BBC ONE','#BB1919','BBC'],['BRASIL PARALELO','#2e7d32','BP'],['DISCOVERY PLUS','#1b6bff','D+'],['DISNEY + STAR','#113CCF','D+'],['GLOBOPLAY','#e8502a','G'],['HBO MAX','#5822b4','HBO'],['NETFLIX','#E50914','N'],['PARAMOUNT','#0064FF','P+']].map(([n,col,ab])=>({n,col,ab,f:'',bg:col}));
 let PL=PLAT0;
 const ico=p=>`<i class="pi${p.full?' full':''}" style="background:${esc(p.bg||p.col)}">${p.f?`<img src="dados/${esc(p.f)}" alt="" loading="lazy" decoding="async">`:`<b>${esc(p.ab)}</b>`}</i>`;
-const qt=p=>[p.nf?p.nf+(p.nf==1?' filme':' filmes'):'',p.ns?p.ns+(p.ns==1?' série':' séries'):''].filter(Boolean).join(' · ');
 const plat=l=>{
  PL=l;
- $('pt').innerHTML=l.map((p,i)=>`<button data-i="${i}"${p.l?'':' disabled'} aria-label="${esc(p.n)}${p.l?': ver '+qt(p):''}">${ico(p)}<span>${esc(p.n)}${p.l?`<small>${qt(p)}</small>`:''}</span></button>`).join('');
- $('apL').innerHTML=l.slice(0,5).map(p=>`<i>${p.f?`<img src="dados/${esc(p.f)}" alt="${esc(p.n)}" style="background:${esc(p.bg)}" loading="lazy">`:esc(p.ab)}</i>`).join('');
+ $('pt').innerHTML=l.map((p,i)=>`<button data-i="${i}"${p.l?'':' disabled'} aria-label="${esc(p.n)}">${ico(p)}<span>${esc(p.n)}</span></button>`).join('');
+ $('apL').innerHTML=l.map(p=>`<i class="${p.full?'full':''}" style="background:${esc(p.bg||p.col)}" title="${esc(p.n)}">${p.f?`<img src="dados/${esc(p.f)}" alt="${esc(p.n)}" loading="lazy">`:esc(p.ab)}</i>`).join('');
 };
 plat(PLAT0);
 $('pt').addEventListener('click',async e=>{
  const b=e.target.closest('button[data-i]');if(!b||b.disabled)return;const p=PL[+b.dataset.i];
- try{const d=await json(p.l);const g=l=>()=>`<div class="pgd">${l.map((x,i)=>capa(x,i,1)).join('')}</div>`;
-  const abas=[['Filmes',d.filmes.length,g(d.filmes)],['Séries',d.series.length,g(d.series)]].filter(a=>a[1]);
-  if(abas.length)lmAbre(p.n,'Os títulos mais vistos desta plataforma que você assiste no CCTV.',abas);
+ try{const d=await json(p.l);
+  const g=(l,t)=>()=>`<div class="mrw"><div class="arr"><button data-d="-1" aria-label="Anteriores">‹</button><button data-d="1" aria-label="Próximos">›</button></div><div class="row" tabindex="0">${l.map((x,i)=>capa(x,i,1)).join('')}<div class="pos fim"><b>Isso é só uma prévia</b><p>Assine o CCTV e tenha acesso completo a todos os ${t} de ${esc(p.n)} e de todas as plataformas.</p><a class="btn b1" href="#planos">Assinar agora</a></div></div></div>`;
+  const abas=[['Filmes',d.filmes.length,g(d.filmes,'filmes')],['Séries',d.series.length,g(d.series,'séries')]].filter(a=>a[1]);
+  if(abas.length)lmAbre(p.n,'Uma prévia do que tem nesta plataforma no CCTV.',abas);
  }catch(_){}
 });
 
@@ -403,13 +414,12 @@ const li=([n,f,q],cls)=>`<li${cls||''}><i><img src="dados/${esc(f)}" alt="" load
 const area=k=>{
  AK=k;
  $('chT').innerHTML=AREAS.map((x,i)=>`<button role="tab" aria-selected="${i==k}" data-k="${i}">${esc(x.n)} <small>${x.g.length}</small></button>`).join('');
- $('ch').innerHTML=AREAS[k].g.map((g,gi)=>`<div class="grp"><h3>${esc(g.n)}<small>${g.c.length} ${g.c.length==1?'canal':'canais'}</small></h3><ul>${g.c.slice(0,g.c.length>MAXG?4:g.c.length).map((c,i)=>li(c,i>3?' class="x"':'')).join('')}</ul>${g.c.length>4?`<button class="more" data-g="${gi}" aria-expanded="false">${g.c.length>MAXG?'Ver todos os '+g.c.length+' canais':'Ver mais'}</button>`:''}</div>`).join('');
+ $('ch').innerHTML=AREAS[k].g.map((g,gi)=>`<div class="grp"><h3>${esc(g.n)}<small>${g.c.length} ${g.c.length==1?'canal':'canais'}</small></h3><ul>${g.c.slice(0,4).map(c=>li(c)).join('')}</ul>${g.c.length>4?`<button class="more" data-g="${gi}">${g.c.length>MAXG?'Ver todos os '+g.c.length+' canais':'Ver mais'}</button>`:''}</div>`).join('');
 };
 $('chT').addEventListener('click',e=>{const b=e.target.closest('button');if(b)area(+b.dataset.k)});
 $('ch').addEventListener('click',e=>{
  const b=e.target.closest('.more');if(!b)return;const g=AREAS[AK].g[+b.dataset.g];
- if(g.c.length>MAXG){lmAbre(g.n,g.c.length+' canais',[[g.n,g.c.length,()=>`<ul class="cg">${g.c.map(c=>li(c)).join('')}</ul>`]]);return}
- const o=b.parentNode.classList.toggle('open');b.textContent=o?'Ver menos':'Ver mais';b.setAttribute('aria-expanded',o)});
+ lmAbre(g.n,g.c.length+' canais',[[g.n,g.c.length,()=>`<ul class="cg">${g.c.map(c=>li(c)).join('')}</ul>`]])});
 json('canais.json').then(d=>{
  AREAS=(d.areas||[]).filter(a=>a.g&&a.g.length);if(!AREAS.length)throw 0;
  const gs=AREAS.reduce((t,a)=>t+a.g.length,0),cs=AREAS.reduce((t,a)=>t+a.g.reduce((s,g)=>s+g.c.length,0),0);

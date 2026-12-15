@@ -75,16 +75,16 @@ function segOf(c) {
 }
 // plataformas, na ordem e com as mesmas fontes de ícone do app
 const PLAT = [
-  { n: 'AMAZON PRIME', ids: [119], dom: 'primevideo.com', sh: 'amazon-prime-video', pr: /prime video/i, col: '#00A8E1', ab: 'P' },
-  { n: 'APPLE TV', ids: [350], dom: 'tv.apple.com', si: 'appletv', pr: /apple tv/i, col: '#1d1d1f', ab: 'tv' },
-  { n: 'BBC ONE', dom: 'bbc.co.uk', sh: 'bbc-iplayer', pr: /bbc/i, col: '#BB1919', ab: 'BBC' },
-  { n: 'BRASIL PARALELO', dom: 'brasilparalelo.com.br', pr: /brasil\s*paralelo/i, col: '#2e7d32', ab: 'BP' },
-  { n: 'DISCOVERY PLUS', ids: [510], dom: 'discoveryplus.com', sh: 'discovery-plus', pr: /discovery/i, col: '#1b6bff', ab: 'D+' },
-  { n: 'DISNEY + STAR', ids: [337], dom: 'disneyplus.com', sh: 'disney-plus', pr: /disney/i, col: '#113CCF', ab: 'D+' },
-  { n: 'GLOBOPLAY', ids: [307], dom: 'globoplay.globo.com', sh: 'globoplay', pr: /globoplay/i, col: '#e8502a', ab: 'G' },
-  { n: 'HBO MAX', ids: [1899, 384], dom: 'hbomax.com', si: 'hbomax', pr: /hbo|\bmax\b/i, col: '#5822b4', ab: 'HBO' },
-  { n: 'NETFLIX', ids: [8], dom: 'netflix.com', si: 'netflix', pr: /netflix/i, col: '#E50914', ab: 'N' },
-  { n: 'PARAMOUNT', ids: [531], dom: 'paramountplus.com', si: 'paramountplus', pr: /paramount/i, col: '#0064FF', ab: 'P+' }
+  { n: 'AMAZON PRIME', re: /amazon|prime/i, ids: [119], dom: 'primevideo.com', sh: 'amazon-prime-video', pr: /prime video/i, col: '#00A8E1', ab: 'P' },
+  { n: 'APPLE TV', re: /apple/i, ids: [350], dom: 'tv.apple.com', si: 'appletv', pr: /apple tv/i, col: '#1d1d1f', ab: 'tv' },
+  { n: 'BBC ONE', re: /bbc/i, dom: 'bbc.co.uk', sh: 'bbc-iplayer', pr: /bbc/i, col: '#BB1919', ab: 'BBC' },
+  { n: 'BRASIL PARALELO', re: /brasil\s*paralelo/i, dom: 'brasilparalelo.com.br', pr: /brasil\s*paralelo/i, col: '#2e7d32', ab: 'BP' },
+  { n: 'DISCOVERY PLUS', re: /discovery/i, ids: [510], dom: 'discoveryplus.com', sh: 'discovery-plus', pr: /discovery/i, col: '#1b6bff', ab: 'D+' },
+  { n: 'DISNEY + STAR', re: /disney|star\s*(\+|plus)/i, ids: [337], dom: 'disneyplus.com', sh: 'disney-plus', pr: /disney/i, col: '#113CCF', ab: 'D+' },
+  { n: 'GLOBOPLAY', re: /globo\s*play/i, ids: [307], dom: 'globoplay.globo.com', sh: 'globoplay', pr: /globoplay/i, col: '#e8502a', ab: 'G' },
+  { n: 'HBO MAX', re: /hbo|\bmax\b/i, ids: [1899, 384], dom: 'hbomax.com', si: 'hbomax', pr: /hbo|\bmax\b/i, col: '#5822b4', ab: 'HBO' },
+  { n: 'NETFLIX', re: /netflix/i, ids: [8], dom: 'netflix.com', si: 'netflix', pr: /netflix/i, col: '#E50914', ab: 'N' },
+  { n: 'PARAMOUNT', re: /paramount/i, ids: [531], dom: 'paramountplus.com', si: 'paramountplus', pr: /paramount/i, col: '#0064FF', ab: 'P+' }
 ];
 
 /* ---------- imagens: baixa uma vez, guarda otimizada no cache e copia para a saída ---------- */
@@ -201,21 +201,53 @@ async function vitrine(sv, key) {
     destaque = { t: it.t, s: r.overview.length > 120 ? r.overview.slice(0, 117).replace(/\s+\S*$/, '') + '…' : r.overview, f }; break;
   }
 
-  // plataformas: até 20 filmes e 20 séries de cada uma (TMDB, região BR), só o que existe no servidor
+  // plataformas (prévia de até 50 filmes e 50 séries de cada): como no app, o conteúdo vem das categorias
+  // do servidor com o nome da plataforma; a ordem segue o que está em alta no TMDB (região BR) e depois
+  // os mais recentes do servidor. Capa: TMDB quando acha, senão a do servidor.
+  const MAXP = 50;
   const [pm, pt] = await Promise.all([tm('watch/providers/movie?watch_region=BR').catch(() => ({})), tm('watch/providers/tv?watch_region=BR').catch(() => ({}))]);
   const provs = [...(pm.results || []), ...(pt.results || [])];
+  const chave = t => nz(clean(String(t || '')).replace(/\b(19|20)\d{2}\b/g, ' '));
+  const doServ = (lista, cats, re, img, dt, filme) => {
+    const cn = Object.fromEntries(cats.map(c => [String(c.category_id), c.category_name]));
+    return lista.map(x => ({ name: String(x.name || ''), group: cn[String(x.category_id)] || '', img: String(x[img] || ''), dt: +x[dt] || 0 }))
+      .filter(c => re.test(c.group) && !ADULT.test(c.group + ' ' + c.name) && !(filme && camX(c)))
+      .sort((a, b) => b.dt - a.dt);
+  };
+  const monta = async (tmdbL, servL, m) => {
+    const out = [], vistos = new Set(), sk = new Map(); for (const c of servL) { const k = chave(c.name); if (k && !sk.has(k)) sk.set(k, c); }
+    // 1) em alta no TMDB que existem nas categorias da plataforma (ou no catálogo, se a plataforma não tem categoria desse tipo)
+    for (const r of tmdbL) {
+      if (out.length >= MAXP) break; if (!r || !r.poster_path || r.adult) continue;
+      const tt = [r.title || r.name, r.original_title || r.original_name], ks = tt.map(chave).filter(Boolean); if (!ks.length || ks.some(k => vistos.has(k))) continue;
+      const sc = ks.map(k => sk.get(k)).find(Boolean);
+      let q = null;
+      if (sc) q = QRK[splitName(sc.name.replace(LEGR, ' ')).q] || 0;
+      else if (!servL.length) { const e = acha(m, ...tt); if (e) q = e === true ? 0 : e.q; }
+      if (q === null) continue;
+      ks.forEach(k => vistos.add(k)); out.push({ r, q });
+    }
+    const a = await itens(out);
+    // 2) completa com os mais recentes do servidor, com a capa do servidor
+    const rest = []; for (const c of servL) { if (a.length + rest.length >= MAXP + 15) break; const k = chave(c.name); if (!k || vistos.has(k) || !c.img) continue; vistos.add(k); rest.push(c); }
+    const b = (await pool(rest, 8, async c => {
+      const f = await imagem(c.img, 'capas', { w: 300, h: 450, q: 70 }); if (!f) return null;
+      const ano = (/\b(19|20)\d{2}\b/.exec(c.name) || [''])[0];
+      return { t: clean(c.name).replace(/\b(19|20)\d{2}\b/g, ' ').replace(/\s+/g, ' ').trim(), s: ano, q: ql(QRK[splitName(c.name.replace(LEGR, ' ')).q] || 0), f };
+    })).filter(Boolean);
+    return [...a, ...b].slice(0, MAXP);
+  };
   const plat = {};
-  await pool(PLAT, 3, async x => {
-    if (!x.pr) return;
-    const ok = provs.filter(y => x.pr.test(y.provider_name) && !/channel|store|amazon video|with ads|com an[uú]ncios/i.test(y.provider_name));
+  await pool(PLAT, 2, async x => {
+    const ok = x.pr ? provs.filter(y => x.pr.test(y.provider_name) && !/channel|store|amazon video|with ads|com an[uú]ncios/i.test(y.provider_name)) : [];
     const ids = [...new Set([...(x.ids || []).filter(i => provs.some(y => y.provider_id == i)), ...ok.map(y => y.provider_id)])];
-    if (!ids.length) return;
     const logo = (ok.find(y => x.ids && x.ids.includes(y.provider_id)) || ok[0] || {}).logo_path;
-    const q = `with_watch_providers=${ids.join('|')}&watch_region=BR&sort_by=popularity.desc&include_adult=false`;
-    const [lm, lt] = await Promise.all([pags('discover/movie?' + q, 5), pags('discover/tv?' + q, 5)]);
-    const f = await itens(escolhe(lm, im, 20)), s = await itens(escolhe(lt, is, 20));
+    let lm = [], lt = [];
+    if (ids.length) { const q = `with_watch_providers=${ids.join('|')}&watch_region=BR&sort_by=popularity.desc&include_adult=false`; [lm, lt] = await Promise.all([pags('discover/movie?' + q, 8), pags('discover/tv?' + q, 8)]); }
+    const sm = sv ? doServ(sv.vs, sv.vc, x.re, 'stream_icon', 'added', true) : [], ss = sv ? doServ(sv.ss, sv.sc, x.re, 'cover', 'last_modified', false) : [];
+    const f = await monta(lm, sm, im), s = await monta(lt, ss, is);
     plat[x.n] = { logo, filmes: f, series: s };
-    log(`Plataforma ${x.n}: ${f.length} filmes e ${s.length} séries.`);
+    log(`Plataforma ${x.n}: ${f.length} filmes e ${s.length} séries (no servidor: ${sm.length} filmes e ${ss.length} séries nas categorias dela; TMDB: ${ids.length ? 'sim' : 'não'}).`);
   });
   const limpa = l => l.map(({ _r, ...i }) => i);
   return { filmes: limpa(filmes), series: limpa(series), destaque, plat: Object.fromEntries(Object.entries(plat).map(([k, v]) => [k, { logo: v.logo, filmes: limpa(v.filmes), series: limpa(v.series) }])) };
