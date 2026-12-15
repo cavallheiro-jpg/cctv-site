@@ -1,0 +1,71 @@
+name: Publicar página
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 9 * * *'   # todo dia às 6h (horário de Brasília)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar dependências
+        run: npm install --no-audit --no-fund
+
+      # imagens já otimizadas e a última lista boa (se o servidor falhar, a página continua com a anterior)
+      - name: Recuperar cache das imagens
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache-img
+          key: img-${{ github.run_id }}
+          restore-keys: img-
+
+      - name: Montar a página
+        run: |
+          rm -rf _site && mkdir -p _site
+          cp -r site/. _site/
+
+      - name: Gerar canais e capas
+        env:
+          IPTV_USUARIO: ${{ secrets.IPTV_USUARIO }}
+          IPTV_SENHA: ${{ secrets.IPTV_SENHA }}
+          IPTV_SERVIDOR: ${{ secrets.IPTV_SERVIDOR }}
+          TMDB_KEY: ${{ secrets.TMDB_KEY }}
+        run: node scripts/gerar.mjs _site
+
+      - name: Guardar cache das imagens
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .cache-img
+          key: img-${{ github.run_id }}
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4

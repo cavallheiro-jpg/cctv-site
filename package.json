@@ -1,0 +1,8 @@
+{
+  "name": "cctv-site",
+  "private": true,
+  "type": "module",
+  "description": "Página de vendas do CCTV e gerador da vitrine (canais e capas)",
+  "scripts": { "gerar": "node scripts/gerar.mjs _site" },
+  "dependencies": { "sharp": "^0.34.0" }
+}
