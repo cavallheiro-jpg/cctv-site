@@ -310,6 +310,16 @@ footer .w{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
   <div id="lmC"></div>
 </div></div>
 
+<div class="mo" id="im" role="dialog" aria-modal="true" aria-labelledby="imT"><div class="box">
+  <button class="x" id="imX" aria-label="Fechar">×</button>
+  <h3 id="imT">Indicar o CCTV</h3>
+  <p class="s">Escolha como quer mandar para um amigo.</p>
+  <a class="btn b1" id="imW" target="_blank" rel="noopener" href="#">Enviar pelo WhatsApp</a>
+  <button class="btn b2" id="imS">Compartilhar no Story do Instagram</button>
+  <button class="btn b2" id="imC">Copiar link da página</button>
+  <p class="s" id="imM" aria-live="polite"></p>
+</div></div>
+
 <div class="mo" id="mo" role="dialog" aria-modal="true" aria-labelledby="moT"><div class="box">
   <button class="x" id="moX" aria-label="Fechar">×</button>
   <h3 id="moT">Plano</h3>
@@ -318,6 +328,8 @@ footer .w{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
     <label for="nm">Seu nome</label>
     <input id="nm" autocomplete="name" placeholder="Nome e sobrenome">
     <p class="err" id="nmE"></p>
+    <label for="ind">Quem te indicou? <span style="font-weight:400;color:var(--mut)">(opcional)</span></label>
+    <input id="ind" placeholder="Nome ou WhatsApp de quem indicou">
     <button class="btn b1" id="go">Pagar com Pix</button>
   </div>
   <div id="p2" hidden>
@@ -343,7 +355,59 @@ $('wa').href=wa('Olá! Quero saber mais sobre o CCTV.');$('wa').target='_blank';
 $('wa2').href=wa('Olá! Preciso de ajuda para instalar o CCTV.');$('wa2').target='_blank';
 // Indicar: abre o WhatsApp com a mensagem de indicação pronta e o link da página
 const IND=()=>'Ei! 👋 Achei um app muito bom e lembrei de você.\n\n📺 *CCTV*: canais ao vivo, filmes, séries, esportes e área Kids num só app, sempre em HD, FHD ou 4K.\n✅ Funciona na Smart TV, no TV box e no celular.\n\nDá uma olhada nos planos e no catálogo:\n'+location.origin+location.pathname;
-document.querySelectorAll('[data-ind]').forEach(a=>{a.href='https://wa.me/?text='+encodeURIComponent(IND());a.target='_blank';a.rel='noopener'});
+const URLP=location.origin+location.pathname,im=$('im');
+const imFecha=()=>{im.classList.remove('on');document.body.style.overflow=''};
+document.querySelectorAll('[data-ind]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();$('imM').textContent='';$('imW').href='https://wa.me/?text='+encodeURIComponent(IND());im.classList.add('on');document.body.style.overflow='hidden';setTimeout(()=>$('imW').focus(),30)}));
+$('imX').onclick=imFecha;im.addEventListener('click',e=>{if(e.target==im)imFecha()});
+document.addEventListener('keydown',e=>{if(e.key=='Escape'&&im.classList.contains('on'))imFecha()});
+const copia=async t=>{try{await navigator.clipboard.writeText(t);return 1}catch(e){const x=document.createElement('textarea');x.value=t;document.body.append(x);x.select();let ok=0;try{ok=document.execCommand('copy')}catch(_){}x.remove();return ok}};
+$('imC').onclick=async()=>{$('imM').textContent=await copia(URLP)?'Link copiado! É só colar para quem você quiser.':URLP};
+// imagem vertical do Story (1080x1920), feita aqui no navegador com as capas da vitrine
+const img=s=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=s});
+async function story(){
+ try{await document.fonts.ready}catch(e){}
+ const c=document.createElement('canvas');c.width=1080;c.height=1920;const x=c.getContext('2d');
+ x.fillStyle='#07070a';x.fillRect(0,0,1080,1920);
+ let g=x.createRadialGradient(900,300,0,900,300,1100);g.addColorStop(0,'rgba(201,150,45,.45)');g.addColorStop(.5,'rgba(60,42,12,.25)');g.addColorStop(1,'rgba(7,7,10,0)');x.fillStyle=g;x.fillRect(0,0,1080,1920);
+ const ouro=(x0,y0,x1,y1)=>{const l=x.createLinearGradient(x0,y0,x1,y1);l.addColorStop(0,'#f1cf72');l.addColorStop(1,'#c9962d');return l};
+ const rr=(px,py,w,hh,r)=>{x.beginPath();x.moveTo(px+r,py);x.arcTo(px+w,py,px+w,py+hh,r);x.arcTo(px+w,py+hh,px,py+hh,r);x.arcTo(px,py+hh,px,py,r);x.arcTo(px,py,px+w,py,r);x.closePath()};
+ // logo
+ rr(90,150,120,120,30);x.fillStyle=ouro(90,150,210,270);x.fill();
+ x.fillStyle='#120d02';x.beginPath();x.moveTo(135,180);x.lineTo(180,210);x.lineTo(135,240);x.closePath();x.fill();
+ x.font='800 92px Outfit,Inter,sans-serif';x.fillStyle=ouro(240,160,560,260);x.textBaseline='middle';x.fillText('CCTV',240,212);
+ // título
+ x.textBaseline='alphabetic';x.font='800 118px Outfit,Inter,sans-serif';x.fillStyle='#f5f3ee';x.fillText('Conteúdo',90,450);x.fillText('completo.',90,575);
+ x.fillStyle=ouro(90,600,700,700);x.fillText('Na sua tela.',90,700);
+ x.font='500 44px Inter,sans-serif';x.fillStyle='#c9c6c0';x.fillText('Canais ao vivo, filmes, séries,',90,800);x.fillText('esportes e área Kids num só app.',90,862);
+ // capas
+ const l=[...document.querySelectorAll('#rowF .pos>img,#rowS .pos>img')].slice(0,6).map(i=>i.src);
+ const caps=(await Promise.all(l.map(img))).filter(Boolean);
+ const pw=290,ph=435,gap=30,y0=960;
+ caps.slice(0,3).forEach((im2,i)=>{const px=90+i*(pw+gap),py=y0+(i==1?-30:0);x.save();x.shadowColor='rgba(0,0,0,.7)';x.shadowBlur=40;x.shadowOffsetY=18;rr(px,py,pw,ph,24);x.fillStyle='#16161c';x.fill();x.restore();x.save();rr(px,py,pw,ph,24);x.clip();x.drawImage(im2,px,py,pw,ph);x.restore()});
+ // selos
+ let cx=90;x.font='600 34px Inter,sans-serif';
+ for(const t of ['HD · FHD · 4K','Smart TV','TV box','Celular']){const w=x.measureText(t).width+48;if(cx+w>990)break;rr(cx,1474,w,68,34);x.strokeStyle='#d4a73c';x.lineWidth=3;x.stroke();x.fillStyle='#f1cf72';x.fillText(t,cx+24,1520);cx+=w+16}
+ // chamada
+ rr(90,1620,900,190,40);x.fillStyle=ouro(90,1620,990,1810);x.fill();
+ x.fillStyle='#120d02';x.font='800 58px Outfit,Inter,sans-serif';x.fillText('Assine pelo link',130,1700);
+ x.font='600 38px Inter,sans-serif';x.fillText(location.host+location.pathname.replace(/\/$/,''),130,1765);
+ return new Promise(r=>c.toBlob(r,'image/jpeg',.9));
+}
+$('imS').onclick=async()=>{
+ const b=$('imS');b.disabled=true;$('imM').textContent='Preparando a imagem…';
+ const cp=await copia(URLP);
+ try{
+  const bl=await story(),f=new File([bl],'cctv-story.jpg',{type:'image/jpeg'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){
+   $('imM').textContent=(cp?'Link copiado. ':'')+'Escolha Instagram e depois Story. No Story, toque no adesivo de "Link" e cole o link da página.';
+   try{await navigator.share({files:[f]})}catch(e){}
+  }else{
+   const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='cctv-story.jpg';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+   $('imM').textContent='Imagem baixada'+(cp?' e link copiado':'')+'. Poste no Story do Instagram e use o adesivo de "Link" para colar o link da página.';
+  }
+ }catch(e){$('imM').textContent='Não deu para montar a imagem neste aparelho. Use o WhatsApp ou copie o link.'}
+ b.disabled=false;
+};
 
 const ic={
  bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
@@ -460,7 +524,8 @@ $('pg').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');
 $('go').onclick=()=>{const n=nm.value.trim();if(n.length<3){$('nmE').textContent='Digite seu nome para continuar.';nm.focus();return}
  try{localStorage.setItem('cctv-nome',n)}catch(e){}
  const [code,img]=PIX[cur[2]];$('qrI').src=img;$('cc').value=code;
- $('env').href=wa(`Olá, sou ${n}, paguei o plano de ${cur[0]} (R$ ${brl(cur[2])}). Segue o comprovante.`);
+ const ix=$('ind').value.trim();
+ $('env').href=wa(`Olá, sou ${n}, paguei o plano de ${cur[0]} (R$ ${brl(cur[2])}). Segue o comprovante.`+(ix?`\nIndicado por: ${ix}`:''));
  $('p1').hidden=true;$('p2').hidden=false;$('cp').textContent='Copiar código Pix'};
 nm.addEventListener('keydown',e=>{if(e.key=='Enter')$('go').click()});
 $('cp').onclick=async()=>{const t=$('cc');try{await navigator.clipboard.writeText(t.value)}catch(e){t.select();try{document.execCommand('copy')}catch(_){}}$('cp').textContent='Código copiado!'};
