@@ -48,6 +48,9 @@ nav ul a:hover{color:var(--ink)}
 nav .btn{min-height:40px;padding:0 18px;font-size:14px}
 @media(max-width:860px){nav ul{display:none}nav .btn{margin-left:auto}nav .ind+.btn{margin-left:0}}
 nav .w{gap:12px 20px}
+.g1{color:var(--gold2)}
+@media(max-width:1080px){.g1{display:none}}
+.prm{margin-top:14px;font-size:15px;color:var(--gold2);font-weight:600}
 @media(max-width:380px){nav .btn{padding:0 14px}}
 /* hero */
 .hero{padding:64px 0 80px;background:radial-gradient(900px 500px at 80% 20%,rgba(212,167,60,.18),transparent 60%),radial-gradient(600px 400px at 0% 100%,rgba(212,167,60,.08),transparent 60%)}
@@ -216,7 +219,7 @@ footer .w{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
 <nav><div class="w">
   <a class="logo" href="#topo"><i>▶</i><b>CCTV</b></a>
   <ul><li><a href="#diferenciais">Diferenciais</a></li><li><a href="#vitrine">Vitrine</a></li><li><a href="#planos">Planos</a></li><li><a href="#instalar">Instalar</a></li><li><a href="#contato">Contato</a></li></ul>
-  <a class="btn b2 ind" href="#" data-ind>Indicar</a>
+  <a class="btn b2 ind" href="#" data-ind>Indicar<span class="g1">e ganhe 1 mês grátis</span></a>
   <a class="btn b1" href="#planos">Assinar</a>
 </div></nav>
 
@@ -297,6 +300,7 @@ footer .w{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
   <h2>Ficou com dúvida?</h2>
   <p class="lead">Fale com a gente no WhatsApp para assinar, renovar ou pedir ajuda na instalação.</p>
   <div class="cta"><a class="btn b1" id="wa" href="#">Chamar no WhatsApp</a><a class="btn b2" href="#" data-ind>Indicar para um amigo</a></div>
+  <p class="prm">🎁 Indique um amigo e ganhe 1 mês grátis quando ele assinar.</p>
   <p class="num">WhatsApp: (51) 99886-3649</p>
 </div></section>
 
@@ -313,7 +317,7 @@ footer .w{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
 <div class="mo" id="im" role="dialog" aria-modal="true" aria-labelledby="imT"><div class="box">
   <button class="x" id="imX" aria-label="Fechar">×</button>
   <h3 id="imT">Indicar o CCTV</h3>
-  <p class="s">Escolha como quer mandar para um amigo.</p>
+  <p class="s"><b style="color:var(--gold2)">🎁 Indique um amigo e ganhe 1 mês grátis quando ele assinar.</b><br>Escolha como quer mandar para um amigo.</p>
   <a class="btn b1" id="imW" target="_blank" rel="noopener" href="#">Enviar pelo WhatsApp</a>
   <button class="btn b2" id="imS">Compartilhar no Story do Instagram</button>
   <button class="btn b2" id="imC">Copiar link da página</button>
