@@ -75,16 +75,16 @@ function segOf(c) {
 }
 // plataformas, na ordem e com as mesmas fontes de ícone do app
 const PLAT = [
-  { n: 'AMAZON PRIME', dom: 'primevideo.com', sh: 'amazon-prime-video', pr: /prime video|amazon/i, col: '#00A8E1', ab: 'P' },
-  { n: 'APPLE TV', dom: 'tv.apple.com', si: 'appletv', pr: /apple tv/i, col: '#1d1d1f', ab: 'tv' },
+  { n: 'AMAZON PRIME', ids: [119], dom: 'primevideo.com', sh: 'amazon-prime-video', pr: /prime video/i, col: '#00A8E1', ab: 'P' },
+  { n: 'APPLE TV', ids: [350], dom: 'tv.apple.com', si: 'appletv', pr: /apple tv/i, col: '#1d1d1f', ab: 'tv' },
   { n: 'BBC ONE', dom: 'bbc.co.uk', sh: 'bbc-iplayer', pr: /bbc/i, col: '#BB1919', ab: 'BBC' },
-  { n: 'BRASIL PARALELO', dom: 'brasilparalelo.com.br', col: '#2e7d32', ab: 'BP' },
-  { n: 'DISCOVERY PLUS', dom: 'discoveryplus.com', sh: 'discovery-plus', pr: /discovery/i, col: '#1b6bff', ab: 'D+' },
-  { n: 'DISNEY + STAR', dom: 'disneyplus.com', sh: 'disney-plus', pr: /disney/i, col: '#113CCF', ab: 'D+' },
-  { n: 'GLOBOPLAY', dom: 'globoplay.globo.com', sh: 'globoplay', pr: /globoplay/i, col: '#e8502a', ab: 'G' },
-  { n: 'HBO MAX', dom: 'hbomax.com', si: 'hbomax', pr: /hbo|\bmax\b/i, col: '#5822b4', ab: 'HBO' },
-  { n: 'NETFLIX', dom: 'netflix.com', si: 'netflix', pr: /netflix/i, col: '#E50914', ab: 'N' },
-  { n: 'PARAMOUNT', dom: 'paramountplus.com', si: 'paramountplus', pr: /paramount/i, col: '#0064FF', ab: 'P+' }
+  { n: 'BRASIL PARALELO', dom: 'brasilparalelo.com.br', pr: /brasil\s*paralelo/i, col: '#2e7d32', ab: 'BP' },
+  { n: 'DISCOVERY PLUS', ids: [510], dom: 'discoveryplus.com', sh: 'discovery-plus', pr: /discovery/i, col: '#1b6bff', ab: 'D+' },
+  { n: 'DISNEY + STAR', ids: [337], dom: 'disneyplus.com', sh: 'disney-plus', pr: /disney/i, col: '#113CCF', ab: 'D+' },
+  { n: 'GLOBOPLAY', ids: [307], dom: 'globoplay.globo.com', sh: 'globoplay', pr: /globoplay/i, col: '#e8502a', ab: 'G' },
+  { n: 'HBO MAX', ids: [1899, 384], dom: 'hbomax.com', si: 'hbomax', pr: /hbo|\bmax\b/i, col: '#5822b4', ab: 'HBO' },
+  { n: 'NETFLIX', ids: [8], dom: 'netflix.com', si: 'netflix', pr: /netflix/i, col: '#E50914', ab: 'N' },
+  { n: 'PARAMOUNT', ids: [531], dom: 'paramountplus.com', si: 'paramountplus', pr: /paramount/i, col: '#0064FF', ab: 'P+' }
 ];
 
 /* ---------- imagens: baixa uma vez, guarda otimizada no cache e copia para a saída ---------- */
@@ -165,7 +165,6 @@ async function vitrine(sv, key) {
   const pags = async (p, n) => (await Promise.all(Array.from({ length: n }, (_, i) => tm(`${p}${p.includes('?') ? '&' : '?'}page=${i + 1}`).catch(() => ({}))))).flatMap(r => r.results || []);
   const [gm, gt] = await Promise.all([tm('genre/movie/list').catch(() => ({})), tm('genre/tv/list').catch(() => ({}))]);
   const gen = Object.fromEntries([...(gm.genres || []), ...(gt.genres || [])].map(g => [g.id, g.name]));
-  const [fs1, fs2, ts1] = await Promise.all([pags('trending/movie/week', 5), pags('movie/now_playing?region=BR', 3), pags('trending/tv/week', 5)]);
   // índice do catálogo do servidor (nome limpo, sem ano), filmes HDCAM e adultos fora
   const idx = lista => { const m = new Map(); for (const c of lista) { const k = nz(clean(c.name).replace(/\b(19|20)\d{2}\b/g, ' ')); if (!k) continue; const e = m.get(k) || { q: 0 }; const q = QRK[splitName(c.name.replace(LEGR, ' ')).q] || 0; if (q > e.q) e.q = q; m.set(k, e); } return m; };
   let im = null, is = null;
@@ -175,56 +174,80 @@ async function vitrine(sv, key) {
     is = idx(sv.ss.map(x => ({ name: String(x.name || ''), group: cs[String(x.category_id)] || '' })).filter(c => !ADULT.test(c.group + ' ' + c.name)));
   }
   const acha = (m, ...ts) => { if (!m) return true; for (const t of ts) { const e = m.get(nz(String(t || '').replace(/\b(19|20)\d{2}\b/g, ' '))); if (e) return e; } return null; };
-  const escolhe = (lista, m, tipo, max) => {
+  const escolhe = (lista, m, max) => {
     const vistos = new Set(), out = [];
     for (const r of lista) {
       if (!r || !r.poster_path || vistos.has(r.id) || r.adult) continue; vistos.add(r.id);
       const e = acha(m, r.title || r.name, r.original_title || r.original_name); if (!e) continue;
-      out.push({ r, tipo, q: e === true ? 0 : e.q }); if (out.length >= max) break;
+      out.push({ r, q: e === true ? 0 : e.q }); if (out.length >= max) break;
     }
     return out;
   };
-  let fl = escolhe([...fs2, ...fs1], im, 'Filme', 20), sl = escolhe(ts1, is, 'Série', 20);
-  log(`Vitrine: ${fl.length} filmes e ${sl.length} séries ${sv ? 'que existem no servidor' : '(sem cruzar com o servidor)'}.`);
-  const mix = []; for (let i = 0; i < Math.max(fl.length, sl.length); i++) { if (fl[i]) mix.push(fl[i]); if (sl[i]) mix.push(sl[i]); }
   const ql = r => r >= 4.1 ? '4K' : r >= 4 ? 'UHD' : r >= 3 ? 'FHD' : r >= 2 ? 'HD' : '';
-  const itens = (await pool(mix, 8, async ({ r, tipo, q }) => {
+  const itens = async l => (await pool(l, 8, async ({ r, q }) => {
     const f = await imagem('https://image.tmdb.org/t/p/w342' + r.poster_path, 'capas', { w: 300, h: 450, q: 70 }); if (!f) return null;
-    const g = (r.genre_ids || []).map(i => gen[i]).filter(Boolean)[0];
-    return { t: r.title || r.name, s: tipo + (g ? ' · ' + g : ''), q: ql(q), f, _r: r };
+    const g = (r.genre_ids || []).map(i => gen[i]).filter(Boolean)[0], a = String(r.release_date || r.first_air_date || '').slice(0, 4);
+    return { t: r.title || r.name, s: [a, g].filter(Boolean).join(' · '), q: ql(q), f, _r: r };
   })).filter(Boolean);
+
+  const [fs1, fs2, ts1] = await Promise.all([pags('trending/movie/week', 5), pags('movie/now_playing?region=BR', 3), pags('trending/tv/week', 5)]);
+  const filmes = await itens(escolhe([...fs2, ...fs1], im, 20)), series = await itens(escolhe(ts1, is, 20));
+  log(`Vitrine: ${filmes.length} filmes e ${series.length} séries ${sv ? 'que existem no servidor' : '(sem cruzar com o servidor)'}.`);
   // destaque da TV no topo da página: primeiro filme com imagem de fundo e sinopse
   let destaque = null;
-  for (const it of itens) {
+  for (const it of filmes) {
     const r = it._r; if (!r.backdrop_path || !r.overview) continue;
     const f = await imagem('https://image.tmdb.org/t/p/w780' + r.backdrop_path, 'capas', { w: 720, h: 405, q: 68 }); if (!f) continue;
     destaque = { t: it.t, s: r.overview.length > 120 ? r.overview.slice(0, 117).replace(/\s+\S*$/, '') + '…' : r.overview, f }; break;
   }
-  itens.forEach(i => delete i._r);
-  return { itens, destaque };
+
+  // plataformas: até 20 filmes e 20 séries de cada uma (TMDB, região BR), só o que existe no servidor
+  const [pm, pt] = await Promise.all([tm('watch/providers/movie?watch_region=BR').catch(() => ({})), tm('watch/providers/tv?watch_region=BR').catch(() => ({}))]);
+  const provs = [...(pm.results || []), ...(pt.results || [])];
+  const plat = {};
+  await pool(PLAT, 3, async x => {
+    if (!x.pr) return;
+    const ok = provs.filter(y => x.pr.test(y.provider_name) && !/channel|store|amazon video|with ads|com an[uú]ncios/i.test(y.provider_name));
+    const ids = [...new Set([...(x.ids || []).filter(i => provs.some(y => y.provider_id == i)), ...ok.map(y => y.provider_id)])];
+    if (!ids.length) return;
+    const logo = (ok.find(y => x.ids && x.ids.includes(y.provider_id)) || ok[0] || {}).logo_path;
+    const q = `with_watch_providers=${ids.join('|')}&watch_region=BR&sort_by=popularity.desc&include_adult=false`;
+    const [lm, lt] = await Promise.all([pags('discover/movie?' + q, 5), pags('discover/tv?' + q, 5)]);
+    const f = await itens(escolhe(lm, im, 20)), s = await itens(escolhe(lt, is, 20));
+    plat[x.n] = { logo, filmes: f, series: s };
+    log(`Plataforma ${x.n}: ${f.length} filmes e ${s.length} séries.`);
+  });
+  const limpa = l => l.map(({ _r, ...i }) => i);
+  return { filmes: limpa(filmes), series: limpa(series), destaque, plat: Object.fromEntries(Object.entries(plat).map(([k, v]) => [k, { logo: v.logo, filmes: limpa(v.filmes), series: limpa(v.series) }])) };
 }
 
-async function plataformas(key) {
+// ícones das plataformas, na mesma ordem de fontes do app
+async function plataformas(key, vt) {
   let prov = {};
-  if (key) try {
+  for (const x of PLAT) { const p = vt && vt.plat && vt.plat[x.n]; if (p && p.logo) prov[x.n] = p.logo; }
+  if (key && !Object.keys(prov).length) try {
     const r = await get(`https://api.themoviedb.org/3/watch/providers/tv?api_key=${encodeURIComponent(key)}&language=pt-BR&watch_region=BR`);
     for (const x of PLAT) { if (!x.pr) continue; const v = (r.results || []).find(y => x.pr.test(y.provider_name)); if (v && v.logo_path) prov[x.n] = v.logo_path; }
   } catch (e) { log('Logos das plataformas no TMDB: falhou (' + e.message + ').'); }
-  return pool(PLAT, 5, async x => {
+  return pool(PLAT, 5, async (x, i) => {
     const cands = [
       ...(prov[x.n] ? [{ s: 'https://image.tmdb.org/t/p/w154' + prov[x.n], bg: '#fff', full: 1 }] : []),
       ...(x.si ? [{ s: `https://cdn.simpleicons.org/${x.si}/white`, bg: x.col }] : []),
       ...(x.sh ? [{ s: `https://cdn.jsdelivr.net/gh/selfhst/icons/png/${x.sh}.png`, bg: '#fff' }] : []),
       { s: `https://www.google.com/s2/favicons?domain=${x.dom}&sz=128`, bg: '#fff' }
     ];
-    for (const c of cands) { const f = await imagem(c.s, 'plat', { w: 160, h: 160, fit: c.full ? 'cover' : 'contain', q: 85 }); if (f) return { n: x.n, f, bg: c.bg, full: c.full || 0, col: x.col, ab: x.ab }; }
-    return { n: x.n, f: '', bg: x.col, full: 0, col: x.col, ab: x.ab };
+    const p = vt && vt.plat && vt.plat[x.n], k = 'p' + i;
+    let lista = '';
+    if (p && (p.filmes.length || p.series.length)) { await grava('plat/' + k + '.json', { filmes: p.filmes, series: p.series }); lista = 'plat/' + k + '.json'; }
+    const base = { n: x.n, col: x.col, ab: x.ab, l: lista, nf: p ? p.filmes.length : 0, ns: p ? p.series.length : 0 };
+    for (const c of cands) { const f = await imagem(c.s, 'plat', { w: 200, h: 200, fit: c.full ? 'cover' : 'contain', q: 85 }); if (f) return { ...base, f, bg: c.bg, full: c.full || 0 }; }
+    return { ...base, f: '', bg: x.col, full: 0 };
   });
 }
 
 /* ---------- principal ---------- */
 const anterior = async f => { try { return JSON.parse(await fs.readFile(path.join(CACHE, 'json', f), 'utf8')); } catch (e) { return null; } };
-const grava = async (f, v) => { const s = JSON.stringify(v); await fs.writeFile(path.join(DADOS, f), s); await fs.mkdir(path.join(CACHE, 'json'), { recursive: true }); await fs.writeFile(path.join(CACHE, 'json', f), s); };
+const grava = async (f, v) => { const s = JSON.stringify(v); await fs.writeFile(path.join(DADOS, f), s); await fs.mkdir(path.dirname(path.join(CACHE, 'json', f)), { recursive: true }); await fs.writeFile(path.join(CACHE, 'json', f), s); };
 
 await Promise.all(['logos', 'capas', 'plat'].map(p => fs.mkdir(path.join(DADOS, p), { recursive: true })));
 let cfg = {};
@@ -241,14 +264,19 @@ if (!ch || !ch.length) {
 if (ch) await grava('canais.json', { em: sv ? agora : ((await anterior('canais.json')) || {}).em || agora, areas: ch });
 
 // sem o servidor, prefere a última vitrine boa (cruzada com o catálogo) a uma vitrine sem cruzar
-let vt = sv || !(await anterior('vitrine.json')) ? await vitrine(sv, key).catch(e => (log('Vitrine: falhou (' + e.message + ').'), null)) : null;
-if (!vt || !vt.itens.length) {
-  const a = await anterior('vitrine.json');
-  if (a) { log('Vitrine: usando a última boa.'); vt = a; for (const f of [...a.itens.map(i => i.f), a.destaque && a.destaque.f].filter(Boolean)) USADOS.add(f), await fs.copyFile(path.join(CACHE, f), path.join(DADOS, f)).catch(() => {}); }
+let vt = sv || !(await anterior('vitrine-dados.json')) ? await vitrine(sv, key).catch(e => (log('Vitrine: falhou (' + e.message + ').'), null)) : null;
+if (!vt || !(vt.filmes.length + vt.series.length)) {
+  const a = await anterior('vitrine-dados.json');
+  if (a) {
+    log('Vitrine: usando a última boa.'); vt = a;
+    const fs0 = [...a.filmes, ...a.series, ...Object.values(a.plat || {}).flatMap(p => [...p.filmes, ...p.series])].map(i => i.f);
+    if (a.destaque) fs0.push(a.destaque.f);
+    for (const f of new Set(fs0)) { USADOS.add(f); await fs.copyFile(path.join(CACHE, f), path.join(DADOS, f)).catch(() => {}); }
+  }
 }
-const pl = await plataformas(key);
-if (vt) await grava('vitrine.json', { em: vt.em || agora, itens: vt.itens, destaque: vt.destaque, plat: pl });
-else await grava('vitrine.json', { em: agora, itens: [], destaque: null, plat: pl });
+if (vt) { await fs.mkdir(path.join(CACHE, 'json'), { recursive: true }); await fs.writeFile(path.join(CACHE, 'json', 'vitrine-dados.json'), JSON.stringify({ em: vt.em || agora, ...vt })); }
+const pl = await plataformas(key, vt);
+await grava('vitrine.json', { em: (vt && vt.em) || agora, filmes: vt ? vt.filmes : [], series: vt ? vt.series : [], destaque: vt ? vt.destaque : null, plat: pl });
 
 // limpa do cache as imagens que saíram da lista (mantém o cache do tamanho certo)
 for (const p of ['logos', 'capas', 'plat']) for (const f of await fs.readdir(path.join(CACHE, p)).catch(() => [])) if (!USADOS.has(p + '/' + f)) await fs.rm(path.join(CACHE, p, f)).catch(() => {});
